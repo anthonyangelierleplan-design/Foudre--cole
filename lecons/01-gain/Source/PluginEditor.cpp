@@ -13,7 +13,10 @@ GainEditor::GainEditor (GainProcessor& p)
     : AudioProcessorEditor (&p),
       processeur (p),
       potardGain (0.0),                                     // le zero du potard = 0 dB
-      attacheGain (p.parametres, "gain", potardGain)        // relie le potard au parametre "gain"
+      potardPan (0.0),                                      // le zero du pan = le centre
+      attacheGain (p.parametres, "gain", potardGain),       // relie le potard au parametre "gain"
+      attachePan (p.parametres, "pan", potardPan),
+      attachePhase (p.parametres, "phase", boutonPhase)
 {
     // --- Le potard ---
     potardGain.setColour (juce::Slider::rotarySliderFillColourId, couleurs::potard);
@@ -27,10 +30,28 @@ GainEditor::GainEditor (GainProcessor& p)
     etiquetteGain.setColour (juce::Label::textColourId, couleurs::texte);
     addAndMakeVisible (etiquetteGain);
 
+    // --- CORRECTION : le potard de pan, regle comme celui du gain ---
+    potardPan.setColour (juce::Slider::rotarySliderFillColourId, couleurs::potard);
+    potardPan.setColour (juce::Slider::textBoxTextColourId, couleurs::texte);
+    potardPan.setColour (juce::Slider::textBoxOutlineColourId, juce::Colours::transparentBlack);
+    addAndMakeVisible (potardPan);
+
+    etiquettePan.setText ("PAN", juce::dontSendNotification);
+    etiquettePan.setJustificationType (juce::Justification::centred);
+    etiquettePan.setColour (juce::Label::textColourId, couleurs::texte);
+    addAndMakeVisible (etiquettePan);
+
+    // --- CORRECTION BONUS : le bouton de phase (il reste enfonce quand on clique) ---
+    boutonPhase.setButtonText (juce::String::fromUTF8 ("Ø  PHASE"));
+    boutonPhase.setClickingTogglesState (true);
+    boutonPhase.setColour (juce::TextButton::buttonOnColourId, couleurs::potard);
+    boutonPhase.setColour (juce::TextButton::textColourOnId, couleurs::fond);
+    addAndMakeVisible (boutonPhase);
+
     // --- Fenetre redimensionnable (regle de la gamme) ---
     setResizable (true, true);
-    setResizeLimits (220, 260, 880, 1040);
-    setSize (300, 360);   // taille a l'ouverture
+    setResizeLimits (300, 220, 1200, 880);
+    setSize (480, 360);     // plus large : deux potards cote a cote   // taille a l'ouverture
 }
 
 void GainEditor::paint (juce::Graphics& g)
@@ -59,10 +80,23 @@ void GainEditor::resized()
     auto zone = getLocalBounds();
     zone.removeFromTop (juce::roundToInt (80 * echelle));   // la place du titre
 
-    etiquetteGain.setFont (juce::FontOptions (16.0f * echelle, juce::Font::bold));
-    etiquetteGain.setBounds (zone.removeFromTop (juce::roundToInt (30 * echelle)));
+    // CORRECTION BONUS : le bouton de phase tout en bas
+    boutonPhase.setBounds (zone.removeFromBottom (juce::roundToInt (44 * echelle))
+                               .withSizeKeepingCentre (juce::roundToInt (110 * echelle),
+                                                       juce::roundToInt (28 * echelle)));
 
-    potardGain.setTextBoxStyle (juce::Slider::TextBoxBelow, false,
-                                juce::roundToInt (90 * echelle), juce::roundToInt (22 * echelle));
-    potardGain.setBounds (zone.reduced (juce::roundToInt (30 * echelle)));
+    // CORRECTION : on coupe la zone en deux colonnes, gain a gauche, pan a droite
+    auto colonneGain = zone.removeFromLeft (zone.getWidth() / 2);
+    auto colonnePan  = zone;
+
+    for (auto* etiquette : { &etiquetteGain, &etiquettePan })
+        etiquette->setFont (juce::FontOptions (16.0f * echelle, juce::Font::bold));
+    etiquetteGain.setBounds (colonneGain.removeFromTop (juce::roundToInt (30 * echelle)));
+    etiquettePan .setBounds (colonnePan .removeFromTop (juce::roundToInt (30 * echelle)));
+
+    for (auto* potard : { &potardGain, &potardPan })
+        potard->setTextBoxStyle (juce::Slider::TextBoxBelow, false,
+                                 juce::roundToInt (90 * echelle), juce::roundToInt (22 * echelle));
+    potardGain.setBounds (colonneGain.reduced (juce::roundToInt (20 * echelle)));
+    potardPan .setBounds (colonnePan .reduced (juce::roundToInt (20 * echelle)));
 }

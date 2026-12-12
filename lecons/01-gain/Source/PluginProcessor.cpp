@@ -17,6 +17,20 @@ juce::AudioProcessorValueTreeState::ParameterLayout GainProcessor::creeLesParame
         0.0f,                                           // DEMARRAGE NEUTRE : 0 dB = le son ne change pas
         juce::AudioParameterFloatAttributes().withLabel ("dB")));
 
+    // --- CORRECTION EXERCICE : le panoramique ---
+    layout.add (std::make_unique<juce::AudioParameterFloat> (
+        juce::ParameterID { "pan", 1 },
+        "Pan",
+        juce::NormalisableRange<float> (-100.0f, 100.0f, 1.0f), // -100 = tout a gauche, +100 = tout a droite
+        0.0f,                                                    // DEMARRAGE NEUTRE : au centre
+        juce::AudioParameterFloatAttributes().withLabel ("%")));
+
+    // --- CORRECTION BONUS : l'inversion de phase ---
+    layout.add (std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { "phase", 1 },
+        "Phase",
+        false));                                                 // DEMARRAGE NEUTRE : pas inversee
+
     return layout;
 }
 
@@ -37,6 +51,9 @@ void GainProcessor::prepareToPlay (double sampleRate, int /*samplesPerBlock*/)
     gainLisse.reset (sampleRate, 0.05);   // le volume met 50 ms pour glisser vers sa nouvelle valeur
     const float gainDb = parametres.getRawParameterValue ("gain")->load();
     gainLisse.setCurrentAndTargetValue (juce::Decibels::decibelsToGain (gainDb));
+
+    panLisse.reset (sampleRate, 0.05);   // le pan glisse aussi, sinon clics
+    panLisse.setCurrentAndTargetValue (parametres.getRawParameterValue ("pan")->load() / 100.0f);
 }
 
 // ---------------------------------------------------------------------
@@ -56,6 +73,13 @@ void GainProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     const float gainDb = parametres.getRawParameterValue ("gain")->load();
     gainLisse.setTargetValue (juce::Decibels::decibelsToGain (gainDb));
 
+    // Le pan : de -100..+100 on passe a -1..+1
+    panLisse.setTargetValue (parametres.getRawParameterValue ("pan")->load() / 100.0f);
+
+    // La phase : x -1 si le bouton est enfonce, x 1 sinon
+    const bool  phaseInversee = parametres.getRawParameterValue ("phase")->load() > 0.5f;
+    const float signe         = phaseInversee ? -1.0f : 1.0f;
+
     const int nbCanaux      = buffer.getNumChannels();   // 2 en stereo : gauche et droite
     const int nbEchantillons = buffer.getNumSamples();   // par ex. 512
 
@@ -63,12 +87,18 @@ void GainProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBu
     for (int i = 0; i < nbEchantillons; ++i)
     {
         const float gain = gainLisse.getNextValue();     // le gain avance d'un petit pas
+        const float pan  = panLisse.getNextValue();      // le pan aussi
+
+        // Pan : vers la droite on baisse la gauche, vers la gauche on baisse la droite
+        const float multGauche = (pan > 0.0f) ? 1.0f - pan : 1.0f;
+        const float multDroite = (pan < 0.0f) ? 1.0f + pan : 1.0f;
 
         // ...et pour chaque canal (gauche, droite)...
         for (int canal = 0; canal < nbCanaux; ++canal)
         {
+            const float multPan = (canal == 0) ? multGauche : multDroite;   // canal 0 = gauche, 1 = droite
             float* echantillons = buffer.getWritePointer (canal);
-            echantillons[i] = echantillons[i] * gain;    // ...on multiplie. C'est tout !
+            echantillons[i] = echantillons[i] * gain * multPan * signe;
         }
     }
 }

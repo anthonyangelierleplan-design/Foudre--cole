@@ -49,8 +49,16 @@ private:
     PotardFoudre potardGain;
     juce::Label  etiquetteGain;
 
+    // CORRECTION : le potard de pan et le bouton de phase
+    PotardFoudre       potardPan;
+    juce::Label        etiquettePan;
+    juce::TextButton   boutonPhase;
+
     // "Attache" le potard au parametre : quand l'un bouge, l'autre suit.
+    // Les attaches viennent APRES les potards (ordre de construction).
     juce::AudioProcessorValueTreeState::SliderAttachment attacheGain;
+    juce::AudioProcessorValueTreeState::SliderAttachment attachePan;
+    juce::AudioProcessorValueTreeState::ButtonAttachment attachePhase;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GainEditor)
 };

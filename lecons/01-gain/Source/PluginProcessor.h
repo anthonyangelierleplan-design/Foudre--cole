@@ -45,6 +45,7 @@ private:
     // Le gain lisse : quand on tourne le potard, le volume glisse en douceur
     // au lieu de sauter d'un coup (sinon on entend des petits clics).
     juce::SmoothedValue<float> gainLisse;
+    juce::SmoothedValue<float> panLisse;   // CORRECTION : le pan, lisse lui aussi
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (GainProcessor)
 };

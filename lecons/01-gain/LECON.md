@@ -1,5 +1,7 @@
 # Leçon 1 : le plugin Gain
 
+> Pas encore lu la [leçon 0](../00-les-outils/LECON.md) ? Commence par elle : elle explique les outils.
+
 **Objectif :** comprendre comment est fait un plugin, de l'intérieur, avec le plus simple qui existe : un potard de volume.
 
 ---

@@ -7,6 +7,7 @@ Chaque leçon est un petit plugin VST3 complet, que tu compiles toi-même et que
 
 | # | Leçon | Ce que tu apprends |
 |---|-------|--------------------|
+| 0 | **Les outils** | C'est quoi le C++, Visual Studio, CMake, JUCE, Git… (lecture, pas de code) |
 | 1 | **Gain** | La structure d'un plugin, un paramètre, le traitement du son, le cran au zéro |
 | 2 | Saturation | Ta première vraie fonction DSP : tordre le son |
 | 3 | Filtre | Comment un filtre « se souvient » des échantillons précédents |
